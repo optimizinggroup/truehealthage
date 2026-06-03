@@ -3,6 +3,7 @@ import ShareComponent from './ShareComponent'
 import ShareAfterReveal from './ShareAfterReveal'
 import ResultsReport from './ResultsReport'
 import ScoreCitations from './ScoreCitations'
+import FoodGuidance from './FoodGuidance'
 import { getRecommendedProtocols } from '../utils/protocolMapping'
 import { getCohortBand, getCohortBandColor } from '../utils/cohortPositioning'
 import { track as phTrack } from '../utils/posthog'
@@ -206,6 +207,64 @@ export default function ResultsPage({
             )
           })()}
 
+          {/* REVERSIBLE YEARS — the motivating reframe (2026-06-03). Instead of
+              leaving a sick/older user staring at a big gap, we tell them how
+              many of those years are reversible through lifestyle change. Only
+              shown when there's a meaningful reversible amount. */}
+          {phase1Results.reversibleYears > 0 && (
+            <div style={{
+              marginTop: '24px',
+              padding: '26px 22px',
+              background: 'linear-gradient(135deg, #0D9488 0%, #10B981 100%)',
+              color: '#fff',
+              borderRadius: '14px',
+              textAlign: 'center',
+              boxShadow: '0 6px 18px rgba(13,148,136,0.30)',
+            }}>
+              <p style={{ fontSize: '0.9rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', opacity: 0.95, margin: '0 0 8px' }}>
+                Here's the part that matters
+              </p>
+              <div style={{ fontSize: 'clamp(2.4rem, 12vw, 3.4rem)', fontWeight: 900, lineHeight: 1, color: '#FDE047', marginBottom: '6px' }}>
+                {phase1Results.reversibleYears} {phase1Results.reversibleYears === 1 ? 'year' : 'years'}
+              </div>
+              <p style={{ fontSize: 'clamp(1.05rem, 4vw, 1.25rem)', fontWeight: 800, margin: '0 0 10px', lineHeight: 1.3 }}>
+                of your TrueHealth Age may be reversible
+              </p>
+              <p style={{ fontSize: '0.95rem', opacity: 0.95, lineHeight: 1.55, margin: '0 auto', maxWidth: '460px' }}>
+                That's how much you could potentially claw back through changes to how you eat, move, sleep, and manage stress — no matter your age. The protocols below are where you start.
+              </p>
+            </div>
+          )}
+
+          {/* THE BRIDGE — Keith's core thesis (2026-06-03). Honest reality
+              check: treatments are coming fast, but the timeline (and
+              regulation) is out of the user's hands. What they CAN do is stay
+              healthy enough to still be here when those treatments land.
+              Shown to everyone — it's the worldview anchor of the whole app. */}
+          <div style={{
+            marginTop: '24px',
+            padding: '22px',
+            background: '#0f172a',
+            color: '#e2e8f0',
+            borderRadius: '12px',
+            borderLeft: '5px solid #FDE047',
+          }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#FDE047', margin: '0 0 10px' }}>
+              🌉 Why this matters right now
+            </h3>
+            <p style={{ fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 10px' }}>
+              Medicine is moving faster than at any point in history. AI is helping researchers find
+              new treatments — and real cures — at a pace nobody saw coming. Some are already here.
+              Others are years from clearing the regulatory path, and we can't control that timeline.
+            </p>
+            <p style={{ fontSize: '0.95rem', lineHeight: 1.6, margin: 0 }}>
+              But here's what you <em>can</em> control: staying healthy, strong, and vibrant enough to
+              still be here — and in good shape — when those breakthroughs arrive. That's the whole
+              mission of TrueHealth. <strong style={{ color: '#fff' }}>We help you build the bridge.</strong> The
+              reversible years above are where you start building it.
+            </p>
+          </div>
+
           {/* Category Breakdown with "Why It Matters" */}
           {phase1Results.categoryScores && (
             <div style={{ marginTop: '40px', marginBottom: '40px' }}>
@@ -341,22 +400,67 @@ export default function ResultsPage({
             )
           })()}
 
-          {/* Protocol Recommendations */}
-          {phase1Results.categoryScores && (
-            <div style={{ marginTop: '40px', marginBottom: '40px', padding: '20px', background: '#f0f4ff', borderRadius: '8px', borderLeft: '4px solid #667eea' }}>
-              <h3 style={{ fontSize: '1.3rem', marginBottom: '10px' }}>🎯 Based on Your Health Age</h3>
-              <p style={{ color: '#555', marginBottom: '20px' }}>We recommend diving deeper into these protocols to improve your health:</p>
-              {getRecommendedProtocols(phase1Results.categoryScores).map((protocol) => (
-                <div key={protocol.protocol} style={{ display: 'flex', alignItems: 'flex-start', marginBottom: '15px' }}>
-                  <span style={{ fontSize: '1.5rem', marginRight: '15px' }}>{protocol.emoji}</span>
-                  <div>
-                    <h4 style={{ fontSize: '1rem', fontWeight: '600', marginBottom: '4px' }}>{protocol.protocol}</h4>
-                    <p style={{ fontSize: '0.9rem', color: '#666' }}>{protocol.description}</p>
+          {/* Foods You Should Eat / Avoid (+ recipes), tailored to the
+              conditions detected from the user's answers. (2026-06-03) */}
+          <FoodGuidance answers={phase1Results.answers} />
+
+          {/* Protocol Recommendations — now quantified. Each card shows the
+              estimated reversible years tied to that protocol's category and a
+              direct "Customize this for me" CTA into Phase 2. (2026-06-03) */}
+          {phase1Results.categoryScores && (() => {
+            const protocols = getRecommendedProtocols(phase1Results.categoryScores)
+            const totalReducible = protocols.reduce((s, p) => s + (p.reversibleYears || 0), 0)
+            return (
+              <div style={{ marginTop: '40px', marginBottom: '40px', padding: '22px', background: '#f0f4ff', borderRadius: '10px', borderLeft: '4px solid #667eea' }}>
+                <h3 style={{ fontSize: '1.3rem', marginBottom: '6px' }}>🎯 Your Top 3 Protocols</h3>
+                <p style={{ color: '#555', marginBottom: '20px', lineHeight: 1.5 }}>
+                  {totalReducible > 0
+                    ? <>These three areas are where your reversible years are hiding. Work them and you could lower your TrueHealth Age by roughly <strong>{totalReducible} {totalReducible === 1 ? 'year' : 'years'}</strong>.</>
+                    : <>These protocols keep you on track and defend the habits that are already working for you.</>}
+                </p>
+                {protocols.map((protocol) => (
+                  <div key={protocol.protocol} style={{ display: 'flex', alignItems: 'flex-start', marginBottom: '16px', background: '#fff', borderRadius: '8px', padding: '14px' }}>
+                    <span style={{ fontSize: '1.6rem', marginRight: '14px' }}>{protocol.emoji}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <h4 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>{protocol.protocol}</h4>
+                        {protocol.reversibleYears > 0 && (
+                          <span style={{ background: '#0D9488', color: '#fff', borderRadius: '999px', padding: '3px 11px', fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                            ~{protocol.reversibleYears} {protocol.reversibleYears === 1 ? 'yr' : 'yrs'} back
+                          </span>
+                        )}
+                      </div>
+                      <p style={{ fontSize: '0.9rem', color: '#666', margin: '6px 0 0' }}>{protocol.description}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+                {onPhase2Selection && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      phTrack('phase2_cta_clicked', { placement: 'protocol_customize' })
+                      onPhase2Selection()
+                    }}
+                    style={{
+                      marginTop: '8px',
+                      width: '100%',
+                      background: 'linear-gradient(135deg, #0D9488 0%, #10B981 100%)',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '999px',
+                      padding: '15px 28px',
+                      fontSize: '1.05rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 8px rgba(13,148,136,0.30)',
+                    }}
+                  >
+                    Customize These For Me Today →
+                  </button>
+                )}
+              </div>
+            )
+          })()}
 
           {/* Results Report - Detailed breakdown with categories and explanations */}
           <ResultsReport

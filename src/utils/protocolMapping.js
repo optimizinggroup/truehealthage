@@ -66,10 +66,17 @@ export function getRecommendedProtocols(categoryScores) {
     ]
   }
 
-  // Top 3 by severity
+  // Top 3 by severity. Clone each protocol (never mutate the shared
+  // PROTOCOL_MAPPING objects) and attach the reversible-years estimate for
+  // that category so the results page can show "Lower your TrueHealth Age by
+  // ~X years."
   const recommended = concernCategories
     .slice(0, 3)
-    .map(cat => PROTOCOL_MAPPING[cat])
+    .map(cat => {
+      const base = PROTOCOL_MAPPING[cat]
+      if (!base) return null
+      return { ...base, reversibleYears: categoryScores[cat]?.reversibleYears || 0 }
+    })
     .filter(Boolean)
 
   // Fill out to 3 with other categories if needed (keeps the page useful
