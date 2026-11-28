@@ -9,6 +9,15 @@
 // Secrets:
 //   BEEHIIV_API_KEY            (set via supabase secrets set)
 //   BEEHIIV_PUBLICATION_ID     (set via supabase secrets set)
+//
+// BOT GUARD (added 2026-11-28): bots were posting straight to this function
+// with real people's emails (subscription bombing — ~1,000 fake sign-ups,
+// Sep–Nov 2026, vs ~60 real site visits). Every request must now be either
+//   (a) the signed-in app: a valid user access token whose id matches user_id, or
+//   (b) the website form: allowed Origin + empty honeypot + form_ts showing the
+//       form was on screen 3 s–24 h before submit.
+// Anything else gets a fake "ok" (so bots don't learn) and is logged as
+// [bot-blocked] in the function logs.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
@@ -37,6 +46,36 @@ interface RequestBody {
   // Optional context tag — the user's first chosen protocol category, so
   // the newsletter can later send segment-specific content.
   focus_area?: string
+  // Website form bot guard
+  form_ts?: number      // ms timestamp when the form was rendered
+  company?: string      // honeypot — real people never see or fill it
+}
+
+const ALLOWED_ORIGINS = new Set([
+  'https://truehealthage.com',
+  'https://www.truehealthage.com',
+  'https://app.truehealthage.com',
+  'https://localhost',          // Capacitor Android/iOS (androidScheme/iosScheme = https)
+  'capacitor://localhost',
+])
+const BLOCKED_DOMAINS = new Set(['sigismail.com', 'mailchuwee.com'])
+
+function blocked(reason: string, email?: string) {
+  console.log(`[bot-blocked] ${reason} ${email ? email.replace(/(.).*@/, '$1***@') : ''}`)
+  return json({ ok: true }, 200)
+}
+
+async function isSignedInUser(req: Request, userId?: string): Promise<boolean> {
+  const auth = req.headers.get('authorization') || ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+  if (!token || !userId) return false
+  try {
+    const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
+    const { data } = await admin.auth.getUser(token)
+    return data?.user?.id === userId
+  } catch (_) {
+    return false
+  }
 }
 
 // Split "Keith Kravitz" → { first: "Keith", last: "Kravitz" }
@@ -58,6 +97,19 @@ Deno.serve(async (req) => {
   try {
     const body = (await req.json()) as RequestBody
     let { email, user_id, name, focus_area, utm_source, utm_medium, utm_campaign } = body
+
+    // ── Bot guard ──
+    const fromApp = await isSignedInUser(req, user_id)
+    if (!fromApp) {
+      const origin = req.headers.get('origin') || ''
+      if (!ALLOWED_ORIGINS.has(origin)) return blocked(`origin=${origin || 'none'}`, email)
+      if (body.company) return blocked('honeypot', email)
+      const age = Date.now() - Number(body.form_ts || 0)
+      if (!body.form_ts || age < 3000 || age > 864e5) return blocked(`form_ts age=${body.form_ts ? age : 'none'}`, email)
+      user_id = undefined  // anonymous callers may not look up other users' emails
+    }
+    const domain = String(email || '').split('@')[1]?.toLowerCase()
+    if (domain && BLOCKED_DOMAINS.has(domain)) return blocked(`domain=${domain}`, email)
 
     // If no email but a user_id is given, look up email AND name from our users table.
     // Falling back to the stored name means OAuth signups (which don't pass `name`
