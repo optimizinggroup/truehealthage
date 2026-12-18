@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ShareComponent from './ShareComponent'
-import ShareAfterReveal from './ShareAfterReveal'
+import ShareResults from './ShareResults'
+import { ChallengeCompare } from './Challenge'
 import ResultsReport from './ResultsReport'
 import ScoreCitations from './ScoreCitations'
 import FoodGuidance from './FoodGuidance'
@@ -162,7 +163,10 @@ export default function ResultsPage({
               is "I just found out my TrueHealth Age — you can too." Same
               prompt works for users with great results AND embarrassing
               results because there's no number on the card. */}
-          <ShareAfterReveal />
+          {/* Friend challenge comparison (only when this user arrived from a
+              challenge link), then the share card: picture, challenge, invite. */}
+          <ChallengeCompare phase1Results={phase1Results} resultId={resultId} />
+          <ShareResults phase1Results={phase1Results} resultId={resultId} />
 
           {/* Directional cohort framing — NO percentile claims. We don't yet
               have validated population data, so the card uses descriptive

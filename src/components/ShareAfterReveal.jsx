@@ -3,6 +3,7 @@ import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 import { track as phTrack } from '../utils/posthog'
 import '../styles/ShareAfterReveal.css'
+import { useInviteLink } from '../utils/share'
 
 /**
  * ShareAfterReveal — post-reveal viral share, positioned at peak emotional moment.
@@ -29,7 +30,8 @@ export default function ShareAfterReveal() {
   const [showFallback, setShowFallback] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const shareUrl = 'https://truehealthage.com'
+  // Personal invite link: credits new sign-ups to this user.
+  const shareUrl = useInviteLink()
   const shareTitle = 'I just found out my TrueHealth Age — you can too'
   const shareText = `I just found out my TrueHealth Age. It's a free 5-minute assessment from Coach K — a real read on how your habits are actually aging you. Take yours: ${shareUrl}`
 

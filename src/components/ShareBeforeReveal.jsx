@@ -3,6 +3,7 @@ import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 import { track as phTrack } from '../utils/posthog'
 import '../styles/ShareBeforeReveal.css'
+import { useInviteLink } from '../utils/share'
 
 /**
  * ShareBeforeReveal — gentle pre-reveal share prompt.
@@ -29,7 +30,8 @@ export default function ShareBeforeReveal({ onContinue }) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState(null)
 
-  const shareUrl = 'https://truehealthage.com'
+  // Personal invite link: credits new sign-ups to this user.
+  const shareUrl = useInviteLink()
   const shareTitle = 'TrueHealth Age — find out how your habits are aging you'
   const shareText = `TrueHealth Age — free assessment, 5 minutes, a real read on how your habits are actually aging you. From Coach K (40 years coaching health and longevity). Take yours: ${shareUrl}`
 

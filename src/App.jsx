@@ -12,6 +12,7 @@ import CoachIntro from './components/CoachIntro'
 import CoachDashboard from './components/CoachDashboard'
 import PrioritySelection from './components/PrioritySelection'
 import ShareBeforeReveal from './components/ShareBeforeReveal'
+import { ChallengeBanner } from './components/Challenge'
 import SettingsScreen from './components/SettingsScreen'
 import { normalizeSex } from './utils/optionalAddOns'
 import { getAttribution } from './utils/attribution'
@@ -284,6 +285,7 @@ export default function App() {
         {currentPhase === 'landing' && (
           <div className="landing-screen">
             <div className="landing-card">
+              <ChallengeBanner />
               <h2>Discover Your True Health Age</h2>
               <p>Take a personalized assessment to understand your biological age and get actionable health insights.</p>
               <div className="button-group">

@@ -3,6 +3,7 @@ import { Share } from '@capacitor/share'
 import { Capacitor } from '@capacitor/core'
 import { track as phTrack } from '../utils/posthog'
 import '../styles/ShareApp.css'
+import { useInviteLink } from '../utils/share'
 
 /**
  * ShareApp — invite-a-friend share card.
@@ -21,7 +22,8 @@ export default function ShareApp({ variant = 'card' }) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState(null)
 
-  const shareUrl = 'https://truehealthage.com'
+  // Personal invite link: credits new sign-ups to this user.
+  const shareUrl = useInviteLink()
   const shareTitle = 'TrueHealth Age — find out how your habits are aging you'
   const shareText = `I tried TrueHealth Age — it's a free app that gave me a clear, honest read on how my daily habits are aging me, plus a simple plan to do something about it. No fluff, no upsells. Try it: ${shareUrl}`
 

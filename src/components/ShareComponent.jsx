@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import '../styles/ShareComponent.css'
+import { useInviteLink } from '../utils/share'
 
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -10,7 +11,8 @@ const supabase = createClient(
 export default function ShareComponent({ trueHealthAge, grade, resultId }) {
   const [shared, setShared] = useState({})
 
-  const shareUrl = `${window.location.origin}?result=${resultId}`
+  // Personal invite link: credits new sign-ups to this user.
+  const shareUrl = useInviteLink()
   const shareText = `My True Health Age is ${trueHealthAge} with a grade of ${grade}! I'm taking the True Health Age quiz. What's yours?`
 
   const handleShare = async (platform) => {
