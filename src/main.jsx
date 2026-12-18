@@ -3,8 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { initPostHog } from './utils/posthog'
+import { captureAttribution } from './utils/attribution'
 import './index.css'
 
+captureAttribution()
 initPostHog()
 
 ReactDOM.createRoot(document.getElementById('root')).render(

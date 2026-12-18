@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import SocialAuthButtons from './SocialAuthButtons'
 import { track as phTrack, identify as phIdentify } from '../utils/posthog'
 import '../styles/EmailCapture.css'
+import { getAttribution } from '../utils/attribution'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -62,7 +63,9 @@ export default function EmailCapture({
       const { data: { user, session }, error: authError } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { full_name: fullName } }
+        // Tags ride on the auth account too, so they survive email confirmation
+        // even when the link is opened on another device.
+        options: { data: { full_name: fullName, ...getAttribution() } }
       })
 
       if (authError) {
@@ -85,12 +88,7 @@ export default function EmailCapture({
         return
       }
 
-      const params = new URLSearchParams(window.location.search)
-      const utm = {
-        utm_source: params.get('utm_source'),
-        utm_medium: params.get('utm_medium'),
-        utm_campaign: params.get('utm_campaign'),
-      }
+      const utm = getAttribution()
 
       // 2. Insert into public.users — RLS policy users_insert_self matches on
       // auth.uid() = id. Upsert because the user may retake the quiz later.

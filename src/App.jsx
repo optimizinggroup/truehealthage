@@ -14,6 +14,7 @@ import PrioritySelection from './components/PrioritySelection'
 import ShareBeforeReveal from './components/ShareBeforeReveal'
 import SettingsScreen from './components/SettingsScreen'
 import { normalizeSex } from './utils/optionalAddOns'
+import { getAttribution } from './utils/attribution'
 import { clearAllScheduled } from './utils/notifications'
 import { pageview as phPageview, identify as phIdentify, resetIdentity as phReset, track as phTrack } from './utils/posthog'
 import './App.css'
@@ -80,6 +81,28 @@ export default function App() {
           provider,
           opted_in: true,
         }, { onConflict: 'id' })
+
+      // Fill in campaign tags for users who signed up through an email
+      // confirmation link or Google sign-in, where the URL tags were gone by
+      // the time this row was written. Saved tags come first (this browser),
+      // then the tags stored on the auth account at sign-up (any device).
+      // Only rows with no source yet are touched, so a user's first source
+      // is never overwritten.
+      const saved = getAttribution()
+      const tags = saved.utm_source ? saved : {
+        ...(meta.utm_source && { utm_source: meta.utm_source }),
+        ...(meta.utm_medium && { utm_medium: meta.utm_medium }),
+        ...(meta.utm_campaign && { utm_campaign: meta.utm_campaign }),
+        ...(meta.utm_content && { utm_content: meta.utm_content }),
+      }
+      if (tags.utm_source) {
+        const { error: tagError } = await supabase
+          .from('users')
+          .update(tags)
+          .eq('id', authUser.id)
+          .is('utm_source', null)
+        if (tagError) console.warn('attribution backfill failed (non-fatal):', tagError)
+      }
     } catch (err) {
       console.warn('users upsert failed (non-fatal):', err)
     }
